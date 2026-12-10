@@ -1,0 +1,1 @@
+"""EphemeralRAG CLI package."""
