@@ -63,8 +63,6 @@ CONTEXT ASSEMBLER ──► UNIVERSAL RAG ADAPTER ──► YOUR EXISTING RAG PI
 
 ## Installation
 
-> **Note:** Package distribution placeholders are shown below; verify publication status before publishing to PyPI.
-
 ```bash
 pip install ephemeralrag
 ```
@@ -116,6 +114,71 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+---
+
+## What You Can Import (`from ephemeralrag import ...`)
+
+Everything you need for daily usage is exported directly from the top-level `ephemeralrag` package:
+
+```python
+from ephemeralrag import (
+    EphemeralRAG,
+    SessionHandle,
+    CustomRAGAdapter,
+    RAGAdapter,
+    RAGResponse,
+    ConversationMessage,
+    SessionMetadata,
+    Config,
+)
+```
+
+### Core Engine, Sessions & Adapters
+
+| Import | Category | What It Is Used For |
+| :--- | :--- | :--- |
+| `EphemeralRAG` | Engine | Main RAM-only memory manager (`create_session()`, `get_session()`, `active_sessions()`, `cleanup()`, `close_all()`, `stats()`). |
+| `SessionHandle` | Session | Handle for a single conversation (`ask()`, `get_history()`, `metadata()`, `clear()`, `close()`). |
+| `CustomRAGAdapter` | Adapter | Wraps any sync or async Python RAG function `(query, history) -> RAGResponse \| str`. |
+| `RAGAdapter` | Protocol | Structural protocol (`async def generate(query, history) -> RAGResponse`) for custom adapter classes. |
+| `LangChainAdapter` | Optional Adapter | Import from `ephemeralrag.adapters.langchain` to wrap LangChain `Runnable` chains (`ainvoke`/`invoke`). |
+| `LlamaIndexAdapter` | Optional Adapter | Import from `ephemeralrag.adapters.llamaindex` to wrap LlamaIndex `ChatEngine` or `QueryEngine`. |
+| `HaystackAdapter` | Optional Adapter | Import from `ephemeralrag.adapters.haystack` to wrap Haystack `Pipeline` or `AsyncPipeline`. |
+
+### Data Models
+
+| Import | What It Is Used For |
+| :--- | :--- |
+| `RAGResponse` | Standardized adapter return object with `answer: str`, `sources: list \| None`, and `metadata: dict`. |
+| `ConversationMessage` | Immutable message record (`id`, `role`, `content`, `timestamp`, `metadata`) passed inside `history`. |
+| `SessionMetadata` | Safe, message-free session metadata (`session_id`, `created_at`, `last_activity`, `message_count`, `status`, `ttl_seconds`, `expires_in_seconds`). |
+| `ConversationState` | Internal per-session state container (`session_id`, `messages`, `status`, `configuration`). |
+
+### Configuration Classes
+
+| Import | What It Is Used For |
+| :--- | :--- |
+| `Config` | Top-level validated config (accepts `dict` or typed sections; rejects non-`"memory"` storage). |
+| `SessionConfig` | Configures `ttl`, `auto_cleanup`, `cleanup_interval`, and `max_sessions`. |
+| `MemoryConfig` | Configures `max_messages_per_session`, `max_message_bytes`, `max_total_memory_bytes`, `context_budget_tokens`, and `failed_turn_policy`. |
+| `SecurityConfig` | Enforces `isolate_sessions=True` and optional `require_ownership`. |
+| `ConcurrencyConfig` | Configures `per_session_lock` for deterministic same-session turn ordering. |
+| `ObservabilityConfig` | Opt-in, content-free lifecycle and timing logging (`enabled`, `logger_name`, `include_timings`). |
+
+### Structured Exceptions
+
+| Exception | When It Is Raised |
+| :--- | :--- |
+| `EphemeralRAGError` | Base class for all EphemeralRAG exceptions. |
+| `ConfigurationError`, `UnsupportedStorageError` | Invalid config values or attempting a persistent storage backend (e.g., `sqlite`, `redis`). |
+| `InvalidSessionIdError`, `SessionNotFoundError` | Malformed UUID or unknown `session_id`. |
+| `SessionExpiredError`, `SessionClosedError` | Reusing an expired or explicitly closed session. |
+| `SessionOwnershipError` | Missing or mismatched `owner_id`. |
+| `MaxSessionsExceededError` | Active sessions reached `session.max_sessions`. |
+| `MaxMessagesExceededError`, `MessageSizeExceededError`, `TotalMemoryLimitExceededError` | Configured RAM or message limits exceeded. |
+| `ContextBudgetExceededError`, `InvalidMessageError` | Context exceeds `context_budget_tokens` or message structure is invalid. |
+| `InvalidAdapterError`, `AdapterExecutionError`, `MalformedResponseError` | Invalid adapter object, upstream adapter error, or non-`RAGResponse` output. |
 
 ---
 
