@@ -182,6 +182,33 @@ from ephemeralrag import (
 
 ---
 
+## How to Use EphemeralRAG (Step-by-Step)
+
+EphemeralRAG does **not** ingest documents or replace your vector database. Your existing ingestion, embeddings, retriever, and LLM stay in your application:
+
+1. **Keep your existing RAG pipeline & vector DB untouched** (documents are indexed into FAISS, Chroma, Pinecone, Qdrant, etc. as usual).
+2. **Wrap your RAG function with an adapter** (`CustomRAGAdapter`, `LangChainAdapter`, `LlamaIndexAdapter`, or `HaystackAdapter`). EphemeralRAG passes `(query, history)` to it on every turn.
+3. **Create one session per conversation** with `memory.create_session(owner_id=...)` and call `await session.ask(query, rag=adapter)` for each turn.
+4. **End or let the session expire**: `await session.close()` (or automatic TTL after `1800s` of inactivity) drops the session's conversation from RAM.
+
+### Core Methods Reference
+
+| Method | Called On | What It Does |
+| :--- | :--- | :--- |
+| `memory.create_session(owner_id=None)` | `EphemeralRAG` | Allocates a new isolated RAM session with a CSPRNG UUIDv4. |
+| `memory.get_session(session_id, owner_id=None)` | `EphemeralRAG` | Retrieves an active session (validates existence, TTL, and ownership). |
+| `memory.active_sessions()` | `EphemeralRAG` | Lists `SessionMetadata` for active sessions without exposing messages. |
+| `await memory.cleanup()` | `EphemeralRAG` | Expires and frees inactive sessions whose TTL has elapsed. |
+| `await memory.close_all()` | `EphemeralRAG` | Closes all active sessions and stops background cleanup. |
+| `memory.stats()` | `EphemeralRAG` | Returns safe RAM stats (`active_sessions`, `total_messages`, `estimated_memory_bytes`). |
+| `await session.ask(query, rag=adapter, budget_tokens=None)` | `SessionHandle` | Runs the 11-step turn lifecycle, passes full prior `history`, and stores the turn in RAM. |
+| `session.get_history()` | `SessionHandle` | Returns an immutable ordered tuple of `ConversationMessage` objects. |
+| `session.metadata()` | `SessionHandle` | Returns `SessionMetadata` (counts, timestamps, remaining TTL). |
+| `await session.clear()` | `SessionHandle` | Clears messages for this session while keeping the session open. |
+| `await session.close()` | `SessionHandle` | Closes this session and releases its volatile memory. |
+
+---
+
 ## Session Isolation Example
 
 ```python
