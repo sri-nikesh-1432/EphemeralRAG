@@ -50,7 +50,9 @@ function makeUuid(): string {
   });
 }
 
-const BACKEND_URL = "http://localhost:8000";
+const BACKEND_URL = (
+  import.meta.env.VITE_BACKEND_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export function Playground() {
   const [backendMode, setBackendMode] = useState<"checking" | "live_python" | "browser_ram">(
